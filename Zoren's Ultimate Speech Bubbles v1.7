@@ -1,0 +1,1166 @@
+# Credit: ZorenSosa
+# Zoren's Ultimate Speech Bubbles v1.7 
+#Made for RPG Maker VX Ace
+
+# New implementation inspired by the features of the the two message scripts.
+# Yami (Pop Message), and Roninator2 (Change Tag feature 
+# [an old original request by me years ago for a personal project])
+# Combining both of these script features with additional features
+#
+#=============================================================================
+=begin
+
+                           READ THIS FIRST
+
+1. Copy Script in its own section below Materials but ABOVE Main. 
+   Name it anything you please
+
+2. Copy the provided images into your project into your Graphics/System
+    folder. Existing Window.png stays your windowskin. 
+
+3. Make a Regular event and add this Show Text command:
+     \bubble[current]\name[Merchant]Welcome, traveler!
+
+
+                             HOW IT WORKS
+
+Your events still use Show Text. Before drawing a message, this script reads
+the bubble commands, resolves the speaking character, wraps the text to fit,
+resizes the window and positions it near that character. The normal message
+still handles typing, pauses, confirmation, choices and number input.
+A separate name window, portrait sprite and tail follow the message window.
+Missing characters revert to normal dialogue. Missing tails get a generated
+if graphics arent found. Portraits use the face chosen in
+Show Text; this is a face slide/fade, not animated portrait frames.
+
+                     WHERE TO PUT EACH TYPE OF COMMAND
+
+- Commands beginning with a backslash belong in SHOW TEXT, typed with ONE
+  backslash. They do not go in an event Script command.
+- Control Switches / Control Variables are ordinary event commands.
+- Ruby examples with $win_x belong in an event SCRIPT command.
+- Most adjustments below are edited HERE in the Script Editor.
+
+TARGETING - PREFERRED CLEAR COMMANDS
+  \bubble[player]       Resize and attach to the player.
+  \bubble[current]      Resize and attach to this map event.
+  \bubble[event:3]      Resize and attach to map event ID 3.
+  \bubble[follower:0]   Resize and attach to the first visible follower.
+  \tail[current]        Normal-sized message with a tail to this event.
+  \tail[player]         Normal-sized message with a tail to the player.
+  \normal               Ordinary dialogue without character targeting.
+  \place[auto]          Prefer above, use below if necessary (default).
+  \place[above]         Prefer above the character, clamped to the screen.
+  \place[below]         Prefer below the character, clamped to the screen.
+  \place[left]          Bubble left of the speaker, with a right-edge tail.
+  \place[right]         Bubble right of the speaker, with a left-edge tail.
+
+  For \place[auto], USE_FACING considers current/explicit map event facing:
+  Facing down -> bubble above; facing up -> bubble below.
+  Facing left -> bubble right; facing right -> bubble left.
+
+  These put the bubble behind the speaking event relative to the interaction,
+matching the previous up/down behavior. Player/follower targets use above/
+below automatically unless you explicitly request left or right.
+Side bubbles wrap to the available side space before drawing. If that side
+is too narrow, 
+
+SIDE_TRY_OPPOSITE tries the other side; if neither fits, the
+bubble uses above/below. A moving speaker can trigger a placement fallback
+without clearing or rewrapping the message mid-sentence. Side names stay on
+the bubble's top border and follow its position; portraits retain pop-out.
+Every Show Text starts fresh: repeat the commands for the next message.
+Use an existing MAP EVENT ID, not a database actor ID. In a common event,
+use an explicit player/event target if no calling event is available.
+Map character bubbles are disabled in battle; ordinary messages still work.
+
+
+  NAMES, THOUGHTS AND TAIL OPTIONS
+  \name[Merchant]       Speaker-name window; \speaker[Merchant] also works.
+  \name[\N[1]]         Uses actor 1's name. Standard variable substitutions
+                        in names are expanded by the normal message engine.
+  \style[speech]        Speech tail for this message.
+  \style[thought]       Thought tail for this message.
+  \notail               Hide the tail for this message, keep the bubble.
+
+  Select a face in Show Text to show a portrait. Set PORTRAIT_MODE to :outside
+for a framed portrait overlapping the upper-left edge, :inside for standard
+faces, or :none to hide faces in resized bubbles. Text reserves a separate
+column beside pop-out faces. PORTRAIT_NORMAL=true enables custom framed
+faces in normal-sized map dialogue and tail messages. 
+
+  Choose the layout:
+  NORMAL_PORTRAIT_LAYOUT = :popout  (default: above the upper-left edge)
+  NORMAL_PORTRAIT_LAYOUT = :inside  (framed face at the original inside position)
+
+  NAME_NORMAL_UNDER_FACE=true puts the name directly beneath a normal pop-out
+portrait. Text reserves a column beside BOTH the portrait and name. Set false
+to use the previous border name. NAME_FACE_GAP controls the vertical gap;
+
+NAME_FACE_WIDTH/HEIGHT set the under-portrait name dimensions in pixels.
+Set either to 0 to use general NAME_WIDTH/HEIGHT instead. If those are also
+0, under-face width matches the portrait frame and height fits the text.
+No face selection means no frame and no extra portrait text indentation.
+Dim/transparent messages use an inside framed face rather than a pop-out.
+
+OPTIONAL SWITCH / VARIABLE CONTROL (DISABLED BY DEFAULT)
+Set THOUGHT_SWITCH_ID to an unused switch number, e.g. 119. Then:
+  Control Switches: [0119] ON
+  Show Text: \bubble[player]\name[Hero]I wonder what is beyond that gate...
+  Control Switches: [0119] OFF
+
+ON selects thoughts; OFF uses the normal style selection.
+Set STYLE_VARIABLE_ID to an unused variable, e.g. 50. Variable values use
+
+STYLE_ORDER: 0=speech, 1=speech, 2=thought with the supplied defaults.
+Invalid values fall back to speech. Extend STYLES and STYLE_ORDER for more.
+
+Set HIDE_TAIL_SWITCH_ID to an unused switch to hide tails while it is ON.
+Priority: explicit \style > thought switch > style variable > speech.
+\notail or the hide-tail switch always hides the tail. A value of 0 for
+any configured switch/variable ID disables that control entirely.
+
+TEXT FORMATTING:
+
+Normal icon, color, variable, actor-name, currency, wait, pause and instant-
+text controls still remain. 
+
+MANUAL PLACEMENT 
+In an event Script command BEFORE Show Text:
+  $win_x = 100
+  $win_y = 100
+Then Show Text: \tail[current]\name[Merchant]An offset dialogue window.
+After the dialogue, in another event Script command:
+  $win_x = nil
+  $win_y = nil
+Positive $win_x shifts the normal window's left edge and reduces its width;
+negative values leave its left edge at zero and reduce width from the right.
+$win_y sets Y. Coordinates and dimensions are clamped to the screen.
+These globals persist until reset. They affect NORMAL/TAIL windows only;
+resized character bubbles use automatic placement to avoid conflicts.
+
+                          SETTINGS GUIDE
+
+[Please read comments next to each setting to see what each setting controls]
+
+[Here are some option settings for name and face picture handling explaining 
+each setting]
+
+NAME_*: font, padding/position, width and opacity of the name window.
+
+NAME_WIDTH=0 sizes general name boxes to their text; a positive value fixes
+their width in pixels. NAME_HEIGHT=0 fits the font plus padding; a positive
+value fixes height. Under-face NAME_FACE_WIDTH/HEIGHT overrides the matching
+general dimension only when positive. Width and height work independently.
+
+Examples (edit existing constants, do not add a second copy):
+  NAME_WIDTH = 120       # General name width: 120 pixels.
+  NAME_HEIGHT = 32       # General name height: 32 pixels.
+  NAME_FACE_WIDTH = 96   # Under-portrait width: 96 pixels.
+  NAME_FACE_HEIGHT = 32  # Under-portrait height: 32 pixels.
+0 restores automatic sizing/inheritance. NAME_PADDING controls inner space;
+
+NAME_FONT_SIZE controls desired text size. A short name box reduces the name
+font to fit its available height. Dimensions cannot be smaller than their
+padding or exceed the screen. NAME_MAX_WIDTH caps automatic text-fit widths;
+explicit widths can exceed that cap within the screen's available space.
+
+NAME_OFFSET_Y defaults to -6: the name overlaps the top frame by 6 pixels.
+Negative values add overlap; positive values add a gap. Overlap is limited
+to the dialogue's top padding so the name cannot cover the first text line.
+
+NAME_FOLLOW_PLACEMENT=true mirrors the name with the bubble's actual side:
+  Bubble ABOVE its speaker -> name on the TOP border.
+  Bubble BELOW its speaker -> name on the BOTTOM border.
+
+NAME_NORMAL_RIGHT=true anchors names on normal-sized message boxes to the
+far RIGHT edge (including normal-sized tail messages). 
+
+WINDOW_OPACITY: whole-window frame/background opacity (0..255).
+
+BACK_OPACITY: windowskin background opacity only (0..255).
+
+PORTRAIT_*: face size, frame colors/padding, offsets, text clearance, slide
+distance/frames and fade speed. Negative PORTRAIT_Y lifts the face above the
+bubble; default -20 makes it pop above the top frame. Positive values move
+it down. Source face-sheet cells remain 96x96. PORTRAIT_WIDTH/HEIGHT control
+the image dimensions INSIDE the border; defaults 88x56 plus a 4px border
+produce a 96x64 framed portrait, similar to a wide expression panel.
+
+PORTRAIT_CROP=true trims the source face to the destination aspect ratio
+before scaling, keeping facial proportions instead of squashing a square.
+
+PORTRAIT_CROP_X/Y shift the crop INSIDE its 96x96 cell: negative X moves
+left, positive X right; negative Y shows more hair, positive Y more chin.
+Offsets are clamped inside the selected face cell, so adjacent expressions
+are never sampled. Defaults 0/0 give a centered crop. Your actual faces may
+need a different Y offset. Cropping happens at runtime; do not edit the sheet.
+
+PORTRAIT_CROP remains the legacy bubble default. The integrated controls
+NORMAL_MESSAGE_CROP and BUBBLE_MESSAGE_CROP independently choose the layout:
+  true  = wide cropped faces using PORTRAIT_WIDTH/HEIGHT and crop offsets.
+  false = the ENTIRE face, square and undistorted, using PORTRAIT_SIZE for
+          pop-out faces or original 96x96 images for normal inside faces.
+Per-message \face[full]/\face[cropped] overrides either default temporarily.
+Both modes keep the frame
+
+Example wide settings:
+  PORTRAIT_WIDTH = 88
+  PORTRAIT_HEIGHT = 56
+  PORTRAIT_CROP_Y = -4
+PORTRAIT_FRAME=false removes the custom border. No extra frame image needed.
+
+PORTRAIT_NORMAL=false removes the custom frame from normal/tail messages,
+using the original unframed face instead. 
+
+NORMAL_PORTRAIT_LAYOUT=:inside
+preserves the original inside face position. Both custom layouts use the
+new width/height/crop settings. The :popout layout retains its slide/fade.
+
+NORMAL_MESSAGE_CROP / BUBBLE_MESSAGE_CROP:
+  false -> full square face, no clipping or stretching.
+  true  -> cropped face using PORTRAIT_WIDTH/HEIGHT and PORTRAIT_CROP_X/Y.
+Both modes retain the custom frame. Your crop Y offset of 3 is preserved.
+Full pop-out faces use PORTRAIT_SIZE; full inside normal faces use 96x96.
+Portrait height, name position and text clearance adapt to the chosen mode.
+These options affect custom framed faces, not stock/unframed face drawing.
+
+PER-MESSAGE OVERRIDES - TYPE INSIDE SHOW TEXT
+Select a face in the Show Text command, then use:
+  \face[full]\name[Gus]This message shows the entire face.
+  \face[cropped]\name[Gus]This message uses the wide cropped face.
+  \bubble[current]\face[full]\name[Gus]A bubble with a full face.
+  \bubble[current]\face[cropped]\name[Gus]A bubble with a cropped face.
+\portrait[...] is an alias; \face[crop] means cropped. \face[default]
+
+=end
+#------------------------------------------------------------------------------
+#         You can Edit Beyond This Point, There Be No Monsters
+#------------------------------------------------------------------------------
+$imported ||= {}
+
+$imported['ZorensSpeechBubbles'] = true
+
+module ZorensSpeechBubbles
+  VERSION = '1.7'             #I Keep adding things lolzzz
+
+  FONT_SIZE = 19                 # Starting dialogue font size in pixels.
+  FONT_STEP = 5                  # Size added/removed by \{ and \}.
+  FONT_MIN = 14                  # Smallest permitted dialogue font size.
+  FONT_MAX = 59                  # Largest permitted dialogue font size.
+  MAX_WIDTH = 400                # Maximum resized bubble width.
+  MAX_HEIGHT = 224               # Maximum resized bubble height.
+  MIN_WIDTH = 144                # Minimum resized bubble width.
+  MIN_HEIGHT = 56                # Minimum resized bubble height.
+  NORMAL_LINES = 4               # Visible rows in ordinary/tail windows.
+  SCREEN_MARGIN = 8              # Minimum distance from screen borders.
+  OFFSET_X = 0                  # Positive moves character bubbles right.
+  OFFSET_Y = -4                 # Positive moves character bubbles down.
+  CHARACTER_HEADROOM = 40        # Height above feet reserved for the speaker.
+  FOLLOW_TARGET = true           # Reposition while a speaker moves.
+  USE_FACING = true              # NPC facing chooses above/below/left/right.
+  SIDE_GAP = 32                 # Speaker center to nearest left/right bubble edge.
+  SIDE_Y_OFFSET = 0             # Positive moves side bubbles/tail anchors down.
+  SIDE_TRY_OPPOSITE = true      # Try the other horizontal side before vertical fallback.
+  WINDOW_OPACITY = 255           # Main window frame/background opacity.
+  BACK_OPACITY = 200             # Main window background opacity only.
+  NAME_FONT_SIZE = 20            # Name text size.
+  NAME_WIDTH = 0                # General name width in pixels; 0 auto-fits the name.
+  NAME_HEIGHT = 0               # General name height in pixels; 0 fits font plus padding.
+  NAME_OFFSET_X = 8              # Name's horizontal offset from main window.
+  NAME_OFFSET_Y = -6             # Negative overlaps the top frame; positive adds a gap.
+  NAME_FOLLOW_PLACEMENT = true   # Below-speaker bubbles put the name on the bottom border.
+  NAME_NORMAL_RIGHT = true      # Normal-sized message names align to the far-right border.
+  NAME_NORMAL_UNDER_FACE = true # Normal pop-out portrait names sit directly below the frame.
+  NAME_FACE_GAP = 2             # Pixels between the pop-out face frame and name window.
+  NAME_FACE_WIDTH = 0           # Under-face width; 0 uses NAME_WIDTH, then portrait width.
+  NAME_FACE_HEIGHT = 0          # Under-face height; 0 uses NAME_HEIGHT, then auto height.
+  NAME_PADDING = 8               # Space around the name text.
+  NAME_MAX_WIDTH = 300           # Name window width cap; long names shrink.
+  NAME_OPACITY = 255             # Name window frame/background opacity.
+  PORTRAIT_MODE = :outside       # :outside = pop-out, :inside = stock, :none = no bubble face.
+  PORTRAIT_NORMAL = true         # Enable framed faces in normal-sized map messages.
+  NORMAL_PORTRAIT_LAYOUT = :popout # :popout = raised portrait; :inside = original inside position.
+  PORTRAIT_SIZE = 80             # Full-face square size for pop-outs; inside normal faces use 96.
+  PORTRAIT_WIDTH = 88            # CROPPED image width inside frame; +8 border = 96px total.
+  PORTRAIT_HEIGHT = 56           # CROPPED image height inside frame; +8 border = 64px total.
+  PORTRAIT_CROP = true           # TOGGLE: true = wide cropped face; false = full square face.
+  NORMAL_MESSAGE_CROP = false   # false = FULL faces in normal messages; true = cropped.
+  BUBBLE_MESSAGE_CROP = PORTRAIT_CROP # Inherit bubble setting above, or set true/false.
+  PORTRAIT_CROP_X = 0            # Source crop shift: negative left, positive right (pixels).
+  PORTRAIT_CROP_Y = 3            # Source crop shift: negative up/hair, positive down/chin.
+  PORTRAIT_FRAME = true          # Draw a custom border around the selected face.
+  PORTRAIT_FRAME_PADDING = 4     # Border thickness around the face, in pixels.
+  PORTRAIT_FRAME_COLOR = [216, 193, 148, 255] # Frame RGBA; change to match your windowskin.
+  PORTRAIT_FRAME_BACK = [18, 25, 36, 255] # Dark frame backing RGBA.
+  PORTRAIT_TEXT_GAP = 12         # Clear pixels between portrait frame and dialogue text.
+  PORTRAIT_X = 12                # Portrait left edge relative to the dialogue window.
+  PORTRAIT_Y = -20               # Negative lifts the framed face above the top border.
+  PORTRAIT_SLIDE = 24            # Slide-in distance; 0 disables sliding.
+  PORTRAIT_SLIDE_FRAMES = 15     # Frames until the slide reaches its target.
+  PORTRAIT_FADE_STEP = 20        # Opacity added per frame; 255 is immediate.
+  HIDE_KEY = :L                  # Q by default; nil disables temporary hiding.
+  THOUGHT_SWITCH_ID = 0          # 0 disables; e.g. 119 enables thought switch.
+  STYLE_VARIABLE_ID = 0          # 0 disables; e.g. 50 chooses tail styles.
+  HIDE_TAIL_SWITCH_ID = 0        # 0 disables; ON hides tails if configured.
+  STYLE_ORDER = [:speech, :speech, :thought] # Variable index starts at zero.
+  STYLES = {
+    :speech => {:prefix => 'SpeechTail', :sheet => 'BubbleTag'},
+    :thought => {:prefix => 'ThoughtTail', :sheet => 'BubbleTag_Thought'}
+  }
+  TAIL_WIDTH = 8                 # Slim speech fallback width; PNGs are 8px wide too.
+  TAIL_HEIGHT = 16               # Generated fallback height.
+  TAIL_JOIN = -3                 # Negative overlaps the tail onto the frame.
+  FIXED_LEFT_X = 100             # Screen X for the old \t[-2] command.
+  FIXED_RIGHT_X = 444            # Screen X for the old \t[-3] command.
+#______________________________________________________________________________#
+#                                                                              #
+#             Do Not Edit Pass this Line, There Be Monsters Down Dere!         #
+#______________________________________________________________________________#
+  def self.clamp(value, low, high)
+    [[value, low].max, [low, high].max].min
+  end
+
+  def self.target(value, legacy = nil)
+    value = value.to_s.strip.downcase
+    return [:fixed, -value.to_i - 2] if legacy == :tail && [-2, -3].include?(value.to_i) && value =~ /^-\d+$/
+    if legacy
+      return [:follower, value.to_i] if legacy == :bmf
+      return [:player, 0] if legacy == :bm && value == '0'
+      return [:player, 0] if value == '-1'
+      return [:current, 0] if value.empty? || value == '0'
+      return [:event, value.to_i] if value =~ /^\d+$/
+    end
+    return [:player, 0] if value == 'player'
+    return [:current, 0] if value == 'current'
+    return [:event, $1.to_i] if value =~ /^event:(\d+)$/
+    return [:follower, $1.to_i] if value =~ /^follower:(\d+)$/
+    nil
+  end
+
+  def self.parse(text)
+    data = {:mode => :normal, :target => nil, :name => '', :style => nil,
+            :place => :auto, :hold => false, :notail => false, :align => :left,
+            :portrait_crop_override => nil}
+  
+    cleaned = text.gsub(/\e(bubble|tail|bmf|bm|h|t|normal|cbm)(?![A-Za-z])(?:\[([^\]]*)\])?/i) do
+      code, arg = $1.downcase, $2
+      if ['normal', 'cbm'].include?(code)
+        data[:target] = nil
+        data[:mode] = :normal
+        next ''
+      end
+      mode = ['tail', 't'].include?(code) ? :tail : :bubble
+      legacy = {'h'=>:h, 't'=>:tail, 'bm'=>:bm, 'bmf'=>:bmf}[code]
+      data[:target] = target(arg, legacy)
+      data[:mode] = mode
+      ''
+    end
+    cleaned.gsub!(/\e(name|speaker|style|place)\[([^\]]*)\]/i) do
+      code, value = $1.downcase, $2
+      case code
+      when 'name', 'speaker'; data[:name] = value
+      when 'style'; data[:style] = value.downcase.to_sym
+      when 'place'; data[:place] = value.downcase.to_sym
+      end
+      ''
+    end
+    cleaned.gsub!(/\e(notail|hold|center|right)(?![A-Za-z])/i) do
+      case $1.downcase
+      when 'notail'; data[:notail] = true
+      when 'hold'; data[:hold] = true
+      when 'center'; data[:align] = :center
+      when 'right'; data[:align] = :right
+      end
+      ''
+    end
+    
+    cleaned.gsub!(/\e(?:face|portrait)\[(full|cropped|crop|default)\]/i) do
+      case $1.downcase
+      when 'full'; data[:portrait_crop_override] = false
+      when 'cropped', 'crop'; data[:portrait_crop_override] = true
+      when 'default'; data[:portrait_crop_override] = nil
+      end
+      ''
+    end
+    data[:text] = cleaned
+    data
+  end
+
+  def self.style(data)
+    explicit = data[:style]
+    return explicit if STYLES.has_key?(explicit)
+    return :thought if THOUGHT_SWITCH_ID > 0 && $game_switches[THOUGHT_SWITCH_ID]
+    if STYLE_VARIABLE_ID > 0
+      index = $game_variables[STYLE_VARIABLE_ID]
+      if index.is_a?(Integer) && index >= 0 && index < STYLE_ORDER.size
+        candidate = STYLE_ORDER[index]
+        return candidate if STYLES.has_key?(candidate)
+      end
+    end
+    :speech
+  end
+
+  class Tail < Sprite
+    def initialize
+      super(nil)
+      @missing = {}
+      @generated = {}
+      @signature = nil
+      self.visible = false
+    end
+
+    def image(name)
+      return nil if name.nil? || name.empty? || @missing[name]
+      begin
+        Cache.system(name)
+      rescue StandardError
+        @missing[name] = true
+        nil
+      end
+    end
+
+    def fallback(style, side)
+      key = [style, side]
+      return @generated[key] if @generated[key]
+      w, h = [TAIL_WIDTH, 4].max, [TAIL_HEIGHT, 8].max
+      w = [w, 24].max if style == :thought # Keep thought circles round and visible.
+      b = Bitmap.new(w, h)
+      outline = Color.new(186, 174, 143, 255)
+      fill = Color.new(30, 42, 59, 255)
+      if style == :thought
+        [[w/2, 4, 4], [w/2-2, h/2, 3], [w/2-4, h-3, 2]].each do |cx, cy, r|
+          (-r..r).each do |dy|
+            (-r..r).each do |dx|
+              next if dx*dx + dy*dy > r*r
+              x, y = cx+dx, cy+dy
+              y = h-1-y if side == :top
+              b.set_pixel(x, y, dx*dx+dy*dy >= (r-1)*(r-1) ? outline : fill) if x >= 0 && x < w && y >= 0 && y < h
+            end
+          end
+        end
+      else
+        h.times do |row|
+          half = ((w-2)*(h-1-row).to_f/(2*[h-1,1].max)).to_i
+          left = w/2-half
+          y = side == :top ? h-1-row : row
+          b.fill_rect(left, y, half*2+1, 1, outline)
+          b.fill_rect(left+1, y, half*2-1, 1, fill) if half > 1 && row > 0
+        end
+      end
+      if side == :left || side == :right
+        rotated = Bitmap.new(h, w)
+        h.times do |y|
+          w.times do |x|
+            rx, ry = side == :left ? [h-1-y, x] : [y, w-1-x]
+            rotated.set_pixel(rx, ry, b.get_pixel(x, y))
+          end
+        end
+        b.dispose
+        b = rotated
+      end
+      @generated[key] = b
+    end
+
+    def select_image(style, side)
+      key = [style, side]
+      return if @signature == key
+      @signature = key
+      spec = STYLES[style] || STYLES[:speech]
+      b = image(spec[:prefix].to_s + '-' + side.to_s)
+      if b
+        self.bitmap = b
+        self.src_rect.set(0, 0, b.width, b.height)
+      else
+        sheet = [:top, :under].include?(side) ? image(spec[:sheet]) : nil
+        if sheet && sheet.height >= 2
+          self.bitmap = sheet
+          height = sheet.height / 2
+          self.src_rect.set(0, side == :top ? height : 0, sheet.width, height)
+        else
+          self.bitmap = fallback(style, side)
+          self.src_rect.set(0, 0, bitmap.width, bitmap.height)
+        end
+      end
+    end
+
+    def dispose
+      return if disposed?
+      self.bitmap = nil
+      @generated.each_value { |b| b.dispose unless b.disposed? }
+      @generated.clear
+      super
+    end
+  end
+
+  def self.layout(window, text, limit, indent)
+    bitmap = window.contents
+    previous_size = bitmap.font.size
+    size = clamp(FONT_SIZE, FONT_MIN, FONT_MAX)
+    bitmap.font.size = size
+    out, x, widest, total, line_h = '', indent, indent, 0, [24, size].max
+    tokens = text.scan(/\e(?:[A-Za-z]+|[^A-Za-z])(?:\[[^\]]*\])?|\n|\f|[ \t]+|[^\s\e]+/)
+    newline = lambda do
+      widest = [widest, x].max
+      total += line_h
+      x = indent
+      line_h = [24, size].max
+      out << "\n"
+    end
+    tokens.each do |token|
+      if token == "\n" || token == "\f"
+        newline.call
+        out[-1] = "\f" if token == "\f"
+      elsif token[0, 1] == "\e"
+        code = token[/\A\e([A-Za-z]+|.)/, 1].to_s.upcase
+        if code == 'I'
+          newline.call if x + 24 > limit && x > indent
+          x += 24
+        elsif code == '{'
+          size = clamp(size + FONT_STEP, FONT_MIN, FONT_MAX)
+        elsif code == '}'
+          size = clamp(size - FONT_STEP, FONT_MIN, FONT_MAX)
+        end
+        bitmap.font.size = size
+        line_h = [line_h, size].max
+        out << token
+      else
+        width = token.each_char.inject(0) { |n, c| n + window.text_size(c).width }
+        if token =~ /\A[ \t]+\z/
+          if x + width > limit
+            newline.call if x > indent
+          elsif x > indent
+            out << token
+            x += width
+          end
+        else
+          newline.call if x > indent && x + width > limit
+          token.each_char do |char|
+            cw = window.text_size(char).width
+            newline.call if x > indent && x + cw > limit
+            out << char
+            x += cw
+          end
+        end
+      end
+    end
+    widest = [widest, x].max
+    [out, widest, total + line_h]
+  ensure
+    bitmap.font.size = previous_size if bitmap && !bitmap.disposed?
+  end
+end
+
+class Window_Message < Window_Base
+  USB = ZorensSpeechBubbles
+
+  alias usb_initialize initialize
+  def initialize
+    @usb_data = nil
+    @usb_prepared = nil
+    @usb_hidden = nil
+    @usb_held = []
+    @usb_active = false
+    usb_initialize
+    @usb_name = Window_Base.new(0, 0, 120, 40)
+    @usb_name.padding = USB::NAME_PADDING
+    @usb_name.create_contents
+    @usb_name.openness = 0
+    @usb_name.z = self.z + 2
+    @usb_tail = USB::Tail.new
+    @usb_face = Sprite.new
+    @usb_face.bitmap = Bitmap.new(96, 96)
+    @usb_face.visible = false
+    @usb_face_age = 0
+  end
+
+  alias usb_reset_font_settings reset_font_settings
+  def reset_font_settings
+    usb_reset_font_settings
+    contents.font.size = USB.clamp(USB::FONT_SIZE, USB::FONT_MIN, USB::FONT_MAX)
+  end
+
+  def make_font_bigger
+    contents.font.size = USB.clamp(contents.font.size + USB::FONT_STEP, USB::FONT_MIN, USB::FONT_MAX)
+  end
+
+  def make_font_smaller
+    contents.font.size = USB.clamp(contents.font.size - USB::FONT_STEP, USB::FONT_MIN, USB::FONT_MAX)
+  end
+
+  alias usb_window_height window_height
+  def window_height
+    fitting_height([USB::NORMAL_LINES, 1].max)
+  end
+
+  alias usb_convert_escape_characters convert_escape_characters
+  def convert_escape_characters(text)
+    return @usb_prepared.dup if @usb_prepared && text == $game_message.all_text
+    USB.parse(usb_convert_escape_characters(text))[:text]
+  end
+
+  def usb_character
+    return nil unless @usb_data && SceneManager.scene_is?(Scene_Map)
+    kind, id = @usb_data[:target]
+    case kind
+    when :player; $game_player
+    when :event; $game_map.events[id]
+    when :current
+      interpreter = $game_map.interpreter
+      $game_map.events[interpreter.event_id]
+    when :follower
+      follower = $game_player.followers[id]
+      follower && follower.visible? ? follower : nil
+    end
+  end
+
+  def usb_bubble?
+    @usb_active && @usb_data && @usb_data[:mode] == :bubble
+  end
+
+  def usb_external_face?
+    (USB::PORTRAIT_MODE == :outside && SceneManager.scene_is?(Scene_Map) &&
+      $game_message.background == 0 && usb_bubble?) || usb_normal_pop_face?
+  end
+
+  def usb_normal_pop_face?
+    USB::PORTRAIT_NORMAL && USB::NORMAL_PORTRAIT_LAYOUT == :popout &&
+      !usb_bubble? && SceneManager.scene_is?(Scene_Map) &&
+      $game_message.background == 0 && !$game_message.face_name.empty?
+  end
+
+  def usb_pop_face?
+    usb_external_face? && !$game_message.face_name.empty?
+  end
+
+  def usb_normal_framed_face?
+    USB::PORTRAIT_NORMAL && !usb_bubble? && SceneManager.scene_is?(Scene_Map) &&
+      !$game_message.face_name.empty? && !usb_normal_pop_face?
+  end
+
+  def usb_sprite_face?
+    usb_pop_face? || usb_normal_framed_face?
+  end
+
+  def usb_face_padding
+    USB::PORTRAIT_FRAME ? [USB::PORTRAIT_FRAME_PADDING, 2].max : 0
+  end
+
+  def usb_preferred_bubble_place
+    desired = @usb_data ? @usb_data[:place] : :auto
+    desired = :auto unless [:auto, :above, :below, :left, :right].include?(desired)
+    if desired == :auto && USB::USE_FACING && @usb_data &&
+       @usb_data[:target] && [:current, :event].include?(@usb_data[:target][0])
+      character = usb_character
+      directions = {2=>:above, 8=>:below, 4=>:right, 6=>:left}
+      desired = directions[character.direction] || :auto if character
+    end
+    desired
+  end
+
+  def usb_side_room(side)
+    character = usb_character
+    return 0 unless character
+    if side == :left
+      room = character.screen_x-USB::SIDE_GAP+USB::OFFSET_X-USB::SCREEN_MARGIN
+    else
+      room = Graphics.width-USB::SCREEN_MARGIN-character.screen_x-USB::SIDE_GAP-USB::OFFSET_X
+    end
+    [room, 0].max
+  end
+
+  def usb_choose_horizontal(preferred, required_width)
+    return preferred if usb_side_room(preferred) >= required_width
+    opposite = preferred == :left ? :right : :left
+    return opposite if USB::SIDE_TRY_OPPOSITE && usb_side_room(opposite) >= required_width
+    nil
+  end
+
+  def usb_side_anchor_y(character)
+    character.screen_y-USB::CHARACTER_HEADROOM/2+USB::SIDE_Y_OFFSET+USB::OFFSET_Y
+  end
+
+  def usb_crop_portrait?
+    if @usb_data && !@usb_data[:portrait_crop_override].nil?
+      return @usb_data[:portrait_crop_override]
+    end
+    usb_bubble? ? USB::BUBBLE_MESSAGE_CROP : USB::NORMAL_MESSAGE_CROP
+  end
+
+  def usb_face_width
+    size = usb_crop_portrait? ? USB::PORTRAIT_WIDTH : 0
+    size = usb_normal_framed_face? ? 96 : USB::PORTRAIT_SIZE if size <= 0
+    size = [size, 16].max
+    size + usb_face_padding*2
+  end
+
+  def usb_face_height
+    return usb_face_width unless usb_crop_portrait? # Full faces stay square, never stretched.
+    size = USB::PORTRAIT_HEIGHT
+    size = usb_normal_framed_face? ? 96 : USB::PORTRAIT_SIZE if size <= 0
+    [size, 16].max + usb_face_padding*2
+  end
+
+  def usb_face_source_rect(index)
+    crop_w, crop_h = 96, 96
+    if usb_crop_portrait?
+      inner_w = usb_face_width-usb_face_padding*2
+      inner_h = usb_face_height-usb_face_padding*2
+      if inner_w > inner_h
+        crop_h = USB.clamp((96.0*inner_h/inner_w).round, 1, 96)
+      elsif inner_h > inner_w
+        crop_w = USB.clamp((96.0*inner_w/inner_h).round, 1, 96)
+      end
+    end
+    x = USB.clamp((96-crop_w)/2+USB::PORTRAIT_CROP_X, 0, 96-crop_w)
+    y = USB.clamp((96-crop_h)/2+USB::PORTRAIT_CROP_Y, 0, 96-crop_h)
+    Rect.new(index%4*96+x, index/4*96+y, crop_w, crop_h)
+  end
+
+  def usb_face_text_start
+    
+    column = usb_face_width
+    column = [column, usb_under_face_width].max if usb_under_face_name?
+    [USB::PORTRAIT_X + column + USB::PORTRAIT_TEXT_GAP - self.padding, 0].max
+  end
+
+  def usb_under_face_name?
+    USB::NAME_NORMAL_UNDER_FACE && usb_normal_pop_face? && @usb_data &&
+      !@usb_data[:name].to_s.empty?
+  end
+
+  def usb_under_face_width
+    width = USB::NAME_FACE_WIDTH > 0 ? USB::NAME_FACE_WIDTH : USB::NAME_WIDTH
+    width = usb_face_width if width <= 0
+    USB.clamp(width, [USB::NAME_PADDING*2+1, 32].max, Graphics.width)
+  end
+
+  def usb_name_height
+    height = USB::NAME_HEIGHT
+    if usb_under_face_name? && USB::NAME_FACE_HEIGHT > 0
+      height = USB::NAME_FACE_HEIGHT
+    end
+    height = [USB::NAME_FONT_SIZE, 24].max+USB::NAME_PADDING*2 if height <= 0
+    USB.clamp(height, USB::NAME_PADDING*2+1, Graphics.height)
+  end
+
+  def usb_normal_portrait_height
+    bottom = USB::PORTRAIT_Y + usb_face_height
+    if usb_under_face_name?
+      bottom += USB::NAME_FACE_GAP + usb_name_height
+    end
+    bottom + 8
+  end
+
+  alias usb_draw_face draw_face
+  def draw_face(face_name, face_index, x, y, enabled = true)
+    return if usb_sprite_face? || (usb_bubble? && USB::PORTRAIT_MODE != :inside)
+    usb_draw_face(face_name, face_index, x, y, enabled)
+  end
+
+  alias usb_new_line_x new_line_x
+  def new_line_x
+    base = if usb_pop_face?
+      usb_face_text_start
+    elsif usb_normal_framed_face?
+      [usb_new_line_x, usb_face_width-usb_face_padding+USB::PORTRAIT_TEXT_GAP].max
+    elsif usb_bubble? && USB::PORTRAIT_MODE != :inside
+      0
+    else
+      usb_new_line_x
+    end
+    base + (@usb_alignment_offset || 0)
+  end
+
+  alias usb_process_escape_character process_escape_character
+  def process_escape_character(code, text, pos)
+    case code.upcase
+    when 'O', 'ALPHA'
+      contents.font.color.alpha = USB.clamp(obtain_escape_param(text), 0, 255)
+    when 'D'
+      contents.font.shadow = !contents.font.shadow
+    else
+      usb_process_escape_character(code, text, pos)
+    end
+  end
+
+  alias usb_process_all_text process_all_text
+  def process_all_text
+    usb_clear_held
+    @usb_prepared = nil
+    @usb_alignment_offset = 0
+    @usb_data = USB.parse(usb_convert_escape_characters($game_message.all_text))
+    @usb_active = SceneManager.scene_is?(Scene_Map) && @usb_data[:mode] != :normal && $game_message.background == 0
+    @usb_fixed = @usb_data[:target] && @usb_data[:target][0] == :fixed
+    @usb_active = false if !@usb_fixed && usb_character.nil?
+    @usb_style = USB.style(@usb_data)
+    self.opacity = $game_message.background == 0 ? USB.clamp(USB::WINDOW_OPACITY, 0, 255) : 0
+    self.back_opacity = USB.clamp(USB::BACK_OPACITY, 0, 255)
+    if usb_bubble?
+      max_w = [USB::MAX_WIDTH, Graphics.width - USB::SCREEN_MARGIN * 2].min
+      max_h = [USB::MAX_HEIGHT, Graphics.height - USB::SCREEN_MARGIN * 2].min
+      indent = new_line_x
+      preferred = usb_preferred_bubble_place
+      if [:left, :right].include?(preferred)
+        
+        minimum = [[USB::MIN_WIDTH, indent+padding*2+36].max, max_w].min
+        chosen = usb_choose_horizontal(preferred, minimum)
+        max_w = [max_w, usb_side_room(chosen)].min if chosen
+      end
+      
+      source = @usb_data[:text].sub(/\n\z/, '')
+      wrapped, measured_w, measured_h = USB.layout(self, source, [max_w - padding*2 - 4, 32].max, indent)
+      self.width = USB.clamp(measured_w + padding*2 + 4, [USB::MIN_WIDTH, max_w].min, max_w)
+      face_h = !$game_message.face_name.empty? && USB::PORTRAIT_MODE == :inside ? 96 : 0
+      self.height = USB.clamp([measured_h, face_h].max + padding*2, [USB::MIN_HEIGHT, max_h].min, max_h)
+      if usb_pop_face?
+        portrait_bottom = USB::PORTRAIT_Y + usb_face_height + 8
+        self.height = [self.height, [portrait_bottom, max_h].min].max
+      end
+      create_contents
+      @usb_prepared = wrapped
+      spare = [contents.width - measured_w, 0].max
+      @usb_alignment_offset = @usb_data[:align] == :right ? spare : (@usb_data[:align] == :center ? spare / 2 : 0)
+    else
+      self.width = window_width
+      self.height = window_height
+      if usb_normal_pop_face?
+        max_height = Graphics.height - [-USB::PORTRAIT_Y, 0].max
+        self.height = [self.height, [usb_normal_portrait_height, max_height].min].max
+      end
+      create_contents
+      @usb_prepared = @usb_data[:text]
+    end
+    update_placement
+    usb_prepare_name
+    update_placement 
+    usb_prepare_face
+    usb_process_all_text
+  ensure
+    @usb_prepared = nil
+  end
+
+  def usb_prepare_name
+    name = @usb_data[:name].to_s
+    @usb_name_text = name
+    return if name.empty?
+    @usb_name.contents.font.size = USB::NAME_FONT_SIZE
+    width = @usb_name.text_size(name).width + USB::NAME_PADDING*2 + 4
+    max_name = [USB::NAME_MAX_WIDTH, Graphics.width].min
+    if USB::NAME_WIDTH > 0
+      width = USB::NAME_WIDTH
+      max_name = Graphics.width
+    end
+    if usb_under_face_name?
+      width = USB.clamp(usb_under_face_width, 32, Graphics.width)
+      max_name = width
+    elsif usb_pop_face?
+      available = Graphics.width - (self.x + USB::PORTRAIT_X + usb_face_width + 8)
+      max_name = [max_name, [available, 24].max].min
+    end
+    minimum = USB::NAME_PADDING*2+1
+    minimum = [minimum, 48].max if USB::NAME_WIDTH <= 0 && !usb_under_face_name?
+    @usb_name.width = USB.clamp(width, [minimum, max_name].min, max_name)
+    @usb_name.height = usb_name_height
+    @usb_name.create_contents
+    @usb_name.reset_font_settings
+    @usb_name.contents.font.size = [[USB::NAME_FONT_SIZE, @usb_name.contents.height].min, 1].max
+    alignment = usb_under_face_name? ? 1 : 0
+    @usb_name.draw_text(0, 0, @usb_name.contents.width, @usb_name.contents.height, name, alignment)
+    @usb_name.contents_opacity = 255
+    @usb_name.opacity = USB.clamp(USB::NAME_OPACITY, 0, 255)
+    @usb_name.back_opacity = self.back_opacity
+  end
+
+  def usb_prepare_face
+    @usb_face_age = 0
+    @usb_face_ready = false
+    return unless usb_sprite_face?
+    width = usb_face_width
+    height = usb_face_height
+    if @usb_face.bitmap.width != width || @usb_face.bitmap.height != height
+      @usb_face.bitmap.dispose
+      @usb_face.bitmap = Bitmap.new(width, height)
+    end
+    bitmap = @usb_face.bitmap
+    bitmap.clear
+    @usb_face.src_rect.set(0, 0, width, height)
+    begin
+      face = Cache.face($game_message.face_name)
+      index = $game_message.face_index
+      inset = usb_face_padding
+      if USB::PORTRAIT_FRAME
+        bitmap.fill_rect(0, 0, width, height, Color.new(0, 0, 0, 255))
+        bitmap.fill_rect(1, 1, width-2, height-2, Color.new(*USB::PORTRAIT_FRAME_COLOR))
+        bitmap.fill_rect(2, 2, width-4, height-4, Color.new(*USB::PORTRAIT_FRAME_BACK))
+      end
+      bitmap.stretch_blt(Rect.new(inset, inset, width-inset*2, height-inset*2),
+                         face, usb_face_source_rect(index))
+      @usb_face_ready = true
+    rescue StandardError
+      @usb_face_ready = false
+    end
+  end
+
+  def usb_name_gap
+   
+    [USB::NAME_OFFSET_Y, -[self.padding-2, 0].max].max
+  end
+
+  def usb_attachment_side
+    return @usb_side if usb_bubble?
+    character = usb_character
+    side = character && character.screen_y < self.y ? :top : :under
+    side = self.y >= Graphics.height/2 ? :top : :under if @usb_fixed
+    if @usb_active && !$win_x.nil? && $win_x.to_i != 0
+      side = $win_x.to_i > 0 ? :left : :right
+    end
+    side
+  end
+
+  def usb_name_below?
+    USB::NAME_FOLLOW_PLACEMENT && @usb_active && usb_attachment_side == :top
+  end
+
+  alias usb_update_placement update_placement
+  def update_placement
+    if usb_bubble? && (character = usb_character)
+      @position = $game_message.position
+      desired = usb_preferred_bubble_place
+      horizontal = [:left, :right].include?(desired) ? usb_choose_horizontal(desired, self.width) : nil
+      desired = :auto if [:left, :right].include?(desired) && horizontal.nil?
+      above = character.screen_y - USB::CHARACTER_HEADROOM - self.height + USB::OFFSET_Y
+      below = character.screen_y + 16 + USB::OFFSET_Y
+      name_space = @usb_name && !@usb_data[:name].empty? ? [@usb_name.height+usb_name_gap, 0].max : 0
+      face_space = usb_pop_face? ? [-USB::PORTRAIT_Y, 0].max : 0
+      above_min = USB::SCREEN_MARGIN + [name_space, face_space].max
+      below_min = USB::SCREEN_MARGIN + (USB::NAME_FOLLOW_PLACEMENT ? face_space : [name_space, face_space].max)
+      above_max = Graphics.height-self.height-USB::SCREEN_MARGIN
+      below_max = above_max - (USB::NAME_FOLLOW_PLACEMENT ? name_space : 0)
+      if horizontal
+        @usb_side = horizontal == :left ? :right : :left
+        self.x = horizontal == :left ? character.screen_x-USB::SIDE_GAP-self.width+USB::OFFSET_X : character.screen_x+USB::SIDE_GAP+USB::OFFSET_X
+        self.y = USB.clamp(usb_side_anchor_y(character)-self.height/2, above_min, above_max)
+      else
+        @usb_side = desired == :below || (desired == :auto && above < above_min) ? :top : :under
+        if @usb_data[:place] == :auto && @usb_side == :top && below > below_max && above >= above_min
+          @usb_side = :under
+        end
+        self.x = USB.clamp(character.screen_x - self.width/2 + USB::OFFSET_X, USB::SCREEN_MARGIN, Graphics.width-self.width-USB::SCREEN_MARGIN)
+        if @usb_side == :top
+          self.y = USB.clamp(below, below_min, below_max)
+        else
+          self.y = USB.clamp(above, above_min, above_max)
+        end
+      end
+      @gold_window.y = self.y > 0 ? 0 : Graphics.height-@gold_window.height
+    else
+      usb_update_placement
+      if @usb_data
+        self.width = window_width
+        self.x = 0
+        if !$win_x.nil?
+          amount = $win_x.to_i
+          self.width = USB.clamp(window_width - amount.abs, 48, Graphics.width)
+          self.x = amount > 0 ? Graphics.width - self.width : 0
+        end
+        self.y = $win_y.to_i unless $win_y.nil?
+        if @usb_name && !@usb_data[:name].empty? && !usb_under_face_name? && !usb_name_below? && self.y < @usb_name.height + usb_name_gap && $win_y.nil?
+          self.y = @usb_name.height + usb_name_gap
+        end
+        if usb_pop_face? && $win_y.nil?
+          self.y = [self.y, -USB::PORTRAIT_Y].max
+        end
+        max_y = Graphics.height-self.height
+        if usb_name_below? && !usb_under_face_name? && @usb_name && !@usb_data[:name].empty? && $win_y.nil?
+          max_y -= [@usb_name.height+usb_name_gap, 0].max
+        end
+        self.y = USB.clamp(self.y, 0, max_y)
+        create_contents if contents.width != self.width-padding*2
+      end
+    end
+  end
+
+  alias usb_update_back_sprite update_back_sprite
+  def update_back_sprite
+    if @back_bitmap && (@back_bitmap.width != self.width || @back_bitmap.height != self.height)
+      dispose_back_bitmap
+      create_back_bitmap
+      @back_sprite.bitmap = @back_bitmap
+    end
+    usb_update_back_sprite
+    @back_sprite.x = self.x
+  end
+
+  def usb_visuals
+    return unless @usb_tail
+    active = self.visible && self.openness > 0 && @usb_data
+    @usb_name.visible = !!active && !@usb_name_text.to_s.empty?
+    @usb_name.openness = self.openness
+    @usb_name.z = self.z + 2
+    @usb_name.x = USB.clamp(self.x + USB::NAME_OFFSET_X, 0, Graphics.width-@usb_name.width)
+    if !usb_bubble? && USB::NAME_NORMAL_RIGHT
+      @usb_name.x = USB.clamp(self.x+self.width-@usb_name.width-USB::NAME_OFFSET_X,
+                              0, Graphics.width-@usb_name.width)
+    elsif usb_pop_face?
+      @usb_name.x = USB.clamp(self.x + USB::PORTRAIT_X + usb_face_width + 8,
+                              0, Graphics.width-@usb_name.width)
+    end
+    name_below = usb_name_below?
+    candidates = [name_below]
+    candidates << !name_below if USB::NAME_FOLLOW_PLACEMENT
+    safe_overlap = [self.padding-2, 0].max
+    name_y = nil
+    candidates.each do |bottom|
+      candidate = bottom ? self.y+self.height+usb_name_gap : self.y-@usb_name.height-usb_name_gap
+      fits = candidate >= 0 && candidate+@usb_name.height <= Graphics.height
+      safe = bottom ? candidate >= self.y+self.height-safe_overlap : candidate+@usb_name.height <= self.y+safe_overlap
+      if fits && safe
+        name_y = candidate
+        break
+      end
+    end
+    if name_y
+      @usb_name.y = name_y
+    else
+      @usb_name.visible = false
+    end
+    @usb_face.visible = !!active && !!@usb_face_ready
+    if @usb_face.visible
+      @usb_face_age += 1
+      remaining = [1.0-@usb_face_age.to_f/[USB::PORTRAIT_SLIDE_FRAMES,1].max, 0.0].max
+      width = usb_face_width
+      height = usb_face_height
+      if usb_normal_framed_face?
+        
+        inset = usb_face_padding
+        local_x, local_y = self.padding-inset, self.padding-inset
+        @usb_face.x = self.x+local_x
+        @usb_face.y = self.y+local_y
+        visible_w = USB.clamp(self.width-local_x, 0, width)
+        visible_h = USB.clamp(self.height-local_y, 0, height)
+        @usb_face.src_rect.set(0, 0, visible_w, visible_h)
+      else
+        @usb_face.x = USB.clamp(self.x + USB::PORTRAIT_X - (USB::PORTRAIT_SLIDE*remaining).to_i, 0, Graphics.width-width)
+        @usb_face.y = USB.clamp(self.y + USB::PORTRAIT_Y, 0, Graphics.height-height)
+        @usb_face.src_rect.set(0, 0, width, height)
+      end
+      @usb_face.z = self.z + 1
+      face_alpha = usb_normal_framed_face? ? self.contents_opacity : [@usb_face_age * [USB::PORTRAIT_FADE_STEP,1].max, 255].min
+      @usb_face.opacity = face_alpha * self.openness / 255
+    end
+    if usb_under_face_name?
+      
+      @usb_name.visible = !!active && !!@usb_face_ready && @usb_face.visible
+      @usb_name.x = USB.clamp(@usb_face.x, 0, Graphics.width-@usb_name.width)
+      @usb_name.y = @usb_face.y+usb_face_height+USB::NAME_FACE_GAP
+      @usb_name.contents_opacity = [@usb_face_age*[USB::PORTRAIT_FADE_STEP,1].max, 255].min
+      @usb_name.visible = false if @usb_name.y+@usb_name.height > Graphics.height
+    end
+    hide_switch = USB::HIDE_TAIL_SWITCH_ID > 0 && $game_switches[USB::HIDE_TAIL_SWITCH_ID]
+    @usb_tail.visible = !!active && @usb_active && !@usb_data[:notail] && !hide_switch && $game_message.background == 0
+    return unless @usb_tail.visible
+    character = usb_character
+    tx = @usb_fixed ? (@usb_data[:target][1] == 0 ? USB::FIXED_LEFT_X : USB::FIXED_RIGHT_X) : character && character.screen_x
+    unless tx
+      @usb_tail.visible = false
+      return
+    end
+    side = usb_attachment_side
+    @usb_tail.select_image(@usb_style, side)
+    tw, th = @usb_tail.src_rect.width, @usb_tail.src_rect.height
+    @usb_tail.z = self.z + 1
+    @usb_tail.opacity = self.openness * self.opacity / 255
+    if side == :left || side == :right
+      @usb_tail.x = side == :left ? self.x-tw-USB::TAIL_JOIN : self.x+self.width+USB::TAIL_JOIN
+      if usb_bubble? && character
+        @usb_tail.y = USB.clamp(usb_side_anchor_y(character)-th/2, self.y+8, self.y+self.height-th-8)
+      else
+        @usb_tail.y = self.y + (self.height-th)/2
+      end
+    else
+      @usb_tail.x = USB.clamp(tx-tw/2, self.x+8, self.x+self.width-tw-8)
+      @usb_tail.y = side == :top ? self.y-th-USB::TAIL_JOIN : self.y+self.height+USB::TAIL_JOIN
+    end
+  end
+
+  alias usb_update update
+  def update
+    if @usb_hidden
+      if Input.trigger?(:C) || Input.trigger?(:B) || (USB::HIDE_KEY && Input.trigger?(USB::HIDE_KEY))
+        @usb_hidden.each { |object, visibility| object.visible = visibility unless object.disposed? }
+        @usb_hidden = nil
+      end
+      return # Consume the restore press before resuming the message fiber.
+    end
+    if USB::HIDE_KEY && self.open? && $game_message.busy? && Input.trigger?(USB::HIDE_KEY)
+      objects = [self, @usb_name, @usb_face, @usb_tail, @back_sprite,
+                 @gold_window, @choice_window, @number_window, @item_window]
+      @usb_hidden = objects.compact.map { |object| [object, object.visible] }
+      @usb_hidden.each { |object, visibility| object.visible = false }
+      return
+    end
+    usb_update
+    update_placement if USB::FOLLOW_TARGET && usb_bubble? && self.openness > 0
+    usb_visuals
+  end
+
+  def usb_clear_held
+    (@usb_held || []).each do |object|
+      next if object.disposed?
+      if object.is_a?(Sprite) && object.bitmap && !object.bitmap.disposed?
+        object.bitmap.dispose
+      end
+      object.dispose
+    end
+    @usb_held = []
+  end
+
+  def usb_copy_window(source)
+    copy = Window_Base.new(source.x, source.y, source.width, source.height)
+    copy.padding = source.padding
+    copy.windowskin = source.windowskin
+    copy.create_contents
+    copy.contents.blt(0, 0, source.contents, source.contents.rect)
+    copy.opacity = source.opacity
+    copy.back_opacity = source.back_opacity
+    copy.contents_opacity = source.contents_opacity
+    copy.z = source.z
+    @usb_held << copy
+  end
+
+  def usb_capture_held
+    usb_clear_held
+    usb_copy_window(self)
+    usb_copy_window(@usb_name) if @usb_name.visible
+    [@usb_tail, @usb_face].each do |source|
+      next unless source.visible && source.bitmap
+      copy = Sprite.new
+      copy.bitmap = Bitmap.new(source.src_rect.width, source.src_rect.height)
+      copy.bitmap.blt(0, 0, source.bitmap, source.src_rect)
+      copy.x, copy.y, copy.z, copy.opacity = source.x, source.y, source.z, source.opacity
+      @usb_held << copy
+    end
+  end
+
+  alias usb_process_input process_input
+  def process_input
+    usb_process_input
+    if @usb_data && @usb_data[:hold] && self.open? && $game_message.background == 0
+      usb_capture_held
+      @usb_data[:hold] = false
+    end
+  end
+
+  alias usb_dispose dispose
+  def dispose
+    usb_clear_held
+    @usb_name.dispose if @usb_name && !@usb_name.disposed?
+    @usb_tail.dispose if @usb_tail && !@usb_tail.disposed?
+    if @usb_face && !@usb_face.disposed?
+      @usb_face.bitmap.dispose if @usb_face.bitmap && !@usb_face.bitmap.disposed?
+      @usb_face.dispose
+    end
+    usb_dispose
+  end
+end
